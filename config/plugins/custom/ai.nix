@@ -35,9 +35,16 @@
 # `return a + b`, the line a FIM endpoint would have produced.
 #
 # Which provider runs is decided once, at setup: MINUET_PROVIDER wins if set,
-# otherwise the hosted chat route when INFRON_API_KEY is in the environment,
-# otherwise the local FIM. Exporting the key is therefore the whole switch, and
-# an editor on a machine without it never calls the network.
+# otherwise gemini when GEMINI_API_KEY is in the environment, otherwise the
+# hosted chat route when INFRON_API_KEY is, otherwise the local FIM. Exporting
+# the key is therefore the whole switch, and an editor on a machine without it
+# never calls the network.
+#
+# Gemini is the Google-AI-Studio lane: a free API key from aistudio.google.com
+# and nothing else. It answers through the chat channel like infron does, but
+# the free tier is Google's own — no router balance, no `:free` id to keep
+# current. gemini-3.1-flash-lite is the high-throughput id, the right shape
+# for a request on every pause; gemini-3.8-flash is the quality step up.
 #
 # The key name is indirection on purpose: minuet resolves a variable name
 # (`get_api_key` does `vim.env[name]`), so the secret never lands in this file or
@@ -49,7 +56,7 @@
 #     vim.env.MINUET_ENDPOINT = "https://eisen.cloudforest-kardashev.ts.net/v1/completions"
 #     vim.env.MINUET_MODEL = "qwen3.6-35b-a3b"
 #   ''
-{lib, ...}: {
+{lib, pkgs, ...}: {
   plugins.minuet = {
     enable = true;
 
@@ -57,6 +64,7 @@
       provider = lib.mkLuaInline ''
         (function()
           if (vim.env.MINUET_PROVIDER or "") ~= "" then return vim.env.MINUET_PROVIDER end
+          if (vim.env.GEMINI_API_KEY or "") ~= "" then return "gemini" end
           if (vim.env.INFRON_API_KEY or "") ~= "" then return "openai_compatible" end
           return "openai_fim_compatible"
         end)()
@@ -100,6 +108,19 @@
             temperature = 0.2;
           };
         };
+
+        gemini = {
+          api_key = lib.mkLuaInline "vim.env.MINUET_GEMINI_API_KEY_NAME or 'GEMINI_API_KEY'";
+          model = lib.mkLuaInline "vim.env.MINUET_GEMINI_MODEL or 'gemini-3.1-flash-lite'";
+          stream = true;
+          optional = {
+            generationConfig = {
+              maxOutputTokens = 128;
+              # thinking burns latency budget ghost text does not have.
+              thinkingConfig.thinkingBudget = 0;
+            };
+          };
+        };
       };
 
       virtualtext = {
@@ -130,4 +151,82 @@
       };
     };
   };
+
+  # The agent lane: sidekick drives an AI coding CLI in a terminal split.
+  # gemini-cli is bundled here; agy — Google's Antigravity CLI, the successor
+  # of gemini-cli and the route to the Gemini 4 models — is not in nixpkgs
+  # (it self-installs to ~/.local/bin), so its tool entry is declared and
+  # sidekick picks it up wherever agy is already on PATH. Both sign in with a
+  # personal Google account; the free tier is the whole point.
+  extraPackages = with pkgs; [
+    gemini-cli
+    curl
+  ];
+
+  plugins.sidekick = {
+    enable = true;
+    # nixpkgs wires copilot-language-server (unfree) into runtimeDeps for the
+    # NES feature; NES is off here, so strip it rather than license it.
+    package = pkgs.vimPlugins.sidekick-nvim.overrideAttrs (old: {
+      runtimeDeps = builtins.filter (
+        dep: !(builtins.match "copilot-language-server.*" (dep.pname or "") != null)
+      ) (old.runtimeDeps or [ ]);
+    });
+    settings = {
+      # NES (next-edit-suggestions) is backed by the Copilot language server;
+      # neither gemini-cli nor agy provides a NES feed, so keep it off.
+      nes.enabled = false;
+      cli.tools = {
+        agy.cmd = [ "agy" ];
+      };
+    };
+  };
+
+  keymaps = [
+    {
+      # Ghost text is the copilot-shaped interaction: type, pause, Tab.
+      # Falls through to a snippet jump, then a literal tab, when no
+      # suggestion is visible.
+      mode = "i";
+      key = "<Tab>";
+      action.__raw = ''
+        function()
+          local ok, vt = pcall(require, "minuet.virtualtext")
+          if ok and vt.action.is_visible() then
+            vt.action.accept()
+            return ""
+          end
+          local ok2, ls = pcall(require, "luasnip")
+          if ok2 and ls.jumpable(1) then
+            ls.jump(1)
+            return ""
+          end
+          return "\t"
+        end
+      '';
+      options = {
+        expr = true;
+        desc = "Accept ghost text, jump snippet, or insert tab";
+      };
+    }
+    {
+      mode = "n";
+      key = "<leader>aa";
+      action.__raw = "function() require('sidekick.cli').toggle({ focus = true }) end";
+      options = {
+        desc = "Toggle AI agent (sidekick)";
+      };
+    }
+    {
+      mode = [
+        "n"
+        "v"
+      ];
+      key = "<leader>as";
+      action.__raw = "function() require('sidekick.cli').send({ msg = '{this}' }) end";
+      options = {
+        desc = "Send this/selection to AI agent";
+      };
+    }
+  ];
 }
