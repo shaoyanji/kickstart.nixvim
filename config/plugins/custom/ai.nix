@@ -43,8 +43,10 @@
 # Gemini is the Google-AI-Studio lane: a free API key from aistudio.google.com
 # and nothing else. It answers through the chat channel like infron does, but
 # the free tier is Google's own — no router balance, no `:free` id to keep
-# current. gemini-3.1-flash-lite is the high-throughput id, the right shape
-# for a request on every pause; gemini-3.8-flash is the quality step up.
+# current. gemini-4-hydrogen is the Gemini 4 id the public API serves
+# (measured 2026-12-03: the id resolves, the -high variant is agy-internal
+# and 404s here); it demand-spikes into 503s, so gemini-3.1-flash-lite is
+# the documented fallback — set MINUET_GEMINI_MODEL to trade down.
 #
 # The key name is indirection on purpose: minuet resolves a variable name
 # (`get_api_key` does `vim.env[name]`), so the secret never lands in this file or
@@ -111,7 +113,7 @@
 
         gemini = {
           api_key = lib.mkLuaInline "vim.env.MINUET_GEMINI_API_KEY_NAME or 'GEMINI_API_KEY'";
-          model = lib.mkLuaInline "vim.env.MINUET_GEMINI_MODEL or 'gemini-3.1-flash-lite'";
+          model = lib.mkLuaInline "vim.env.MINUET_GEMINI_MODEL or 'gemini-4-hydrogen'";
           stream = true;
           optional = {
             generationConfig = {
