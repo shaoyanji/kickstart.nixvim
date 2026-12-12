@@ -4,15 +4,34 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     nixvim.url = "github:nix-community/nixvim";
+    neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
     flake-parts.url = "github:hercules-ci/flake-parts";
   };
 
   outputs = {
     nixpkgs,
     nixvim,
+    neovim-nightly-overlay,
     flake-parts,
     ...
-  } @ inputs:
+  } @ inputs: let
+    module = {
+      imports = [
+        (import ./nixvim.nix {})
+        ({
+          lib,
+          pkgs,
+          ...
+        }: let
+          system = pkgs.stdenv.hostPlatform.system;
+        in {
+          package = lib.mkIf (neovim-nightly-overlay.packages ? ${system}) (
+            lib.mkDefault neovim-nightly-overlay.packages.${system}.default
+          );
+        })
+      ];
+    };
+  in
     flake-parts.lib.mkFlake {inherit inputs;} {
       systems = [
         "x86_64-linux"
@@ -26,7 +45,6 @@
         system,
         ...
       }: let
-        module = import ./nixvim.nix {};
         nvim = nixvim.legacyPackages.${system}.makeNixvimWithModule {
           inherit pkgs;
           inherit module;
@@ -49,17 +67,17 @@
       flake = {
         nixosModules.default = {
           imports = [inputs.nixvim.nixosModules.nixvim];
-          programs.nixvim = import ./nixvim.nix {};
+          programs.nixvim = module;
         };
 
         homeManagerModules.default = {
           imports = [inputs.nixvim.homeModules.nixvim];
-          programs.nixvim = import ./nixvim.nix {};
+          programs.nixvim = module;
         };
 
         darwinModules.default = {
           imports = [inputs.nixvim.darwinModules.nixvim];
-          programs.nixvim = import ./nixvim.nix {};
+          programs.nixvim = module;
         };
       };
     };
