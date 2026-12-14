@@ -16,6 +16,15 @@
     # A pinned nixpkgs is not a released one; the mismatch is expected here.
     version.enableNixpkgsReleaseCheck = false;
 
+    # Neovim 0.14 deprecated `vim.F.if_nil` in favor of `vim.nonnil`, but
+    # upstream plugins (nvim-web-devicons, plenary, telescope-ui-select,
+    # luasnip) still call it during startup.
+    extraConfigLuaPre = ''
+      if vim.nonnil then
+        vim.F.if_nil = vim.nonnil
+      end
+    '';
+
     colorschemes.tokyonight = {
       enable = true;
       settings.style = "night";
