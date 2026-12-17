@@ -1,18 +1,27 @@
 # kickstart.nixvim — minimal
 
 A small Neovim configuration built on [nixvim](https://github.com/nix-community/nixvim):
-one core module, six plugin modules, no plugin manager, no Mason, no `lazy.nvim`.
-Every plugin and grammar is a Nix derivation from the pinned nixpkgs, so a fresh
-machine reproduces the editor exactly.
+one core module, six main plugin modules, and a custom extension, with no
+plugin manager, Mason, or `lazy.nvim`.
+Plugins and grammars are packaged by Nix. This repo ignores `flake.lock`, so
+different checkouts or fresh runs can resolve different input revisions. To
+reuse the same revisions across machines, keep the lock file in the flake
+that consumes this one.
 
 ## Use it
 
-As a Home Manager module (nixpkgs input follows are the consumer's business):
+Add this to your flake (nixpkgs input follows are the consumer's business):
 
 ```nix
 {
   inputs.kickstart-nixvim.url = "github:shaoyanji/kickstart.nixvim";
-  # ...
+}
+```
+
+Then include this in your Home Manager modules, with `inputs` in scope:
+
+```nix
+{
   imports = [inputs.kickstart-nixvim.homeManagerModules.default];
   programs.nixvim.enable = true;
 }
@@ -21,7 +30,7 @@ As a Home Manager module (nixpkgs input follows are the consumer's business):
 `nixosModules.default` and `darwinModules.default` are the same module for the
 other two hosts.
 
-Standalone, with nothing else installed:
+Standalone, with Nix and flakes enabled:
 
 ```bash
 nix run github:shaoyanji/kickstart.nixvim
@@ -36,33 +45,48 @@ nix run github:shaoyanji/kickstart.nixvim
 | `config/plugins/cmp.nix` | blink.cmp on the Lua matcher, sources `lsp` `path` `snippets` |
 | `config/plugins/treesitter.nix` | sixteen nixpkgs grammars, native indent |
 | `config/plugins/telescope.nix` | picker with `fzf-native` and `ui-select` |
-| `config/plugins/conform.nix` | format on save, stylua for Lua, LSP fallback |
+| `config/plugins/conform.nix` | format on save (except C and C++), stylua for Lua, LSP fallback |
 | `config/plugins/ui.nix` | which-key, mini.statusline/pairs/surround, gitsigns |
-| `config/plugins/custom/` | taste and machine-local: cloak, typst, local-model completion |
+| `config/plugins/custom/` | Cloak, Typst, Markdown linting, Minuet ghost text, and the Sidekick CLI integration |
 
-LSP keymaps are not defined here: Neovim 0.11 added `K`, `grn`, `gra`, `grr`,
-`gri`, `gO`, and 0.12 keeps them. What is left is this config's own choices:
+This config uses Neovim's default LSP mappings, including `K`, `grn`, `gra`,
+`grr`, `gri`, and `gO`. The table below lists this config's own mappings:
 
 | Key | Action |
 | :--- | :--- |
 | `<leader>sf` / `sg` / `sd` / `sk` / `sh` | files, grep, diagnostics, keymaps, help |
 | `<leader><leader>` | open buffers |
 | `<leader>f` | format buffer |
-| `<leader>q` | diagnostics to quickfix |
+| `<leader>q` | diagnostics to the window's location list |
 | `<leader>bd` | delete buffer |
 | `]c` / `[c` | next / previous git hunk |
 | `<C-hjkl>` | window focus |
 | `<Esc>` | clear search highlight |
-| `<A-a>` / `<A-l>` / `<A-]` / `<A-[>` | accept / accept line / next / previous ghost text |
+| `<Esc><Esc>` | exit terminal mode |
+| `<Tab>` (insert mode) | accept ghost text, jump to the next snippet stop, or insert a tab |
+| `<A-a>` / `<A-l>` / `<A-]>` / `<A-[>` | accept / accept line / next / previous ghost text |
+| `<leader>aa` / `<leader>as` | toggle the Sidekick CLI / send context or the selection to it |
 
-## Completion from a FIM endpoint
+## AI completion
 
 `config/plugins/custom/ai.nix` puts [minuet](https://github.com/milanglacier/minuet-ai.nvim)
-ghost text in front of any OpenAI-compatible FIM server. The default is local —
-no cloud account, no token, no login — and a hosted provider that speaks the same
-`/completions` shape (DeepSeek's beta FIM, for one) is three variables rather
-than a second backend. It reads them, so the endpoint is a per-machine fact rather
-than a committed one:
+ghost text in supported filetypes. It chooses one provider at startup, in this
+order (empty variables are treated as unset):
+
+1. `MINUET_PROVIDER` explicitly selects a provider.
+2. Otherwise, `GEMINI_API_KEY` selects hosted Gemini (`gemini`).
+3. Otherwise, `INFRON_API_KEY` selects hosted Infron chat (`openai_compatible`).
+4. Otherwise, `openai_fim_compatible` uses a LAN fill-in-the-middle (FIM)
+   endpoint by default.
+
+**Hosted completion sends surrounding code to the provider.** A Gemini or
+Infron key inherited from your shell can enable hosted requests without any
+config edits. To keep completion on your LAN, set
+`MINUET_PROVIDER=openai_fim_compatible` and leave `MINUET_ENDPOINT` unset or
+point it at your own LAN server. The LAN default is a separate machine, not an
+in-process or offline model, and it does not require a cloud account.
+
+The FIM provider reads these settings:
 
 ```lua
 vim.env.MINUET_ENDPOINT      -- default http://eisen.lan/v1/completions
@@ -70,24 +94,26 @@ vim.env.MINUET_MODEL         -- default qwen3.6-35b-a3b
 vim.env.MINUET_API_KEY_NAME  -- default TERM; a local server ignores the header
 ```
 
-A hosted endpoint is the same key with a real variable behind it — the name is
-indirection, so no secret is ever in this file or in a store path:
+A hosted FIM service that uses the same `/completions` shape can use the same
+provider. For example, to use DeepSeek's FIM endpoint, select FIM explicitly
+so an inherited Gemini or Infron key cannot override it. Set
+`DEEPSEEK_API_KEY` separately in your environment; the config stores only its
+name, not its value:
 
 ```sh
+export MINUET_PROVIDER=openai_fim_compatible
 export MINUET_ENDPOINT=https://api.deepseek.com/beta/completions
 export MINUET_MODEL=deepseek-flash
 export MINUET_API_KEY_NAME=DEEPSEEK_API_KEY
-export DEEPSEEK_API_KEY=...
 ```
 
-That switch costs money per pause rather than CPU, and FIM caps out at 4K tokens,
-so `n_completions` is 1 here: the default of 3 sends three requests for one line
-of ghost text, and cycling candidates is what `<A-]>` is for.
+The Infron chat provider uses `MINUET_CHAT_ENDPOINT`, `MINUET_CHAT_MODEL`,
+and `MINUET_CHAT_API_KEY_NAME`. Gemini uses `MINUET_GEMINI_MODEL` and
+`MINUET_GEMINI_API_KEY_NAME`. The key-name overrides change where the selected
+provider reads its credential, not the startup selection order above.
 
-With no server answering, one request fails and the editor works as if the
-plugin were not installed. To route ghost text through blink.cmp's menu instead
-of virtual text, add a provider named `minuet` with module `minuet.blink` to
-`config/plugins/cmp.nix`; the two are independent.
+Minuet requests one candidate per trigger, with a six-second request timeout.
+It shows suggestions as ghost text, separate from blink.cmp's completion menu.
 
 ## Check
 
@@ -96,4 +122,5 @@ nix flake check     # builds the editor, starts it headless, runs it as a test
 nix fmt             # alejandra
 ```
 
-CI runs `nix flake check` on push to `main` (`.github/workflows/ci.yml`).
+CI runs `nix flake check --print-build-logs` on pushes to `main` and on pull
+requests (`.github/workflows/ci.yml`).
