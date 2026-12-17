@@ -1,6 +1,8 @@
-Every file here is this configuration's own taste: cloak and typst today.
+This directory holds machine-local additions alongside the six main plugin
+modules. `default.nix` enables Cloak for dotenv files, Typst editing and
+preview, and bundles `markdownlint-cli`.
 
-The next tenant is an editing surface driven by a local model — completion,
-ghost text, or a chat buffer wired to an inference server. It goes here, so the
-six plugin modules stay the shape of the editor and this stays the shape of its
-one local extension.
+It also imports `ai.nix`, which enables Minuet ghost text from a LAN or hosted
+model and Sidekick for AI coding CLIs in a terminal split. See
+[AI completion](../../../README.md#ai-completion) for provider precedence and
+when completion sends code off-machine.
