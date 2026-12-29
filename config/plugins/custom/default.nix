@@ -10,6 +10,13 @@
     statix
   ];
 
+  # prettierd does not wrap prose, so line length (MD013) would flag every
+  # formatted paragraph.
+  extraConfigLua = ''
+    table.insert(require('lint').linters.markdownlint.args, '--disable')
+    table.insert(require('lint').linters.markdownlint.args, 'MD013')
+  '';
+
   plugins = {
     # Mask values in dotenv files.
     cloak = {

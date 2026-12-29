@@ -73,13 +73,13 @@
     {
       mode = ["n" "v"];
       key = "<leader>hs";
-      action.__raw = "function() require('gitsigns').stage_hunk() end";
+      action.__raw = "function() if vim.fn.mode():match '[vV\\22]' then require('gitsigns').stage_hunk({ vim.fn.line '.', vim.fn.line 'v' }) else require('gitsigns').stage_hunk() end end";
       options.desc = "Stage/unstage hunk";
     }
     {
       mode = ["n" "v"];
       key = "<leader>hr";
-      action.__raw = "function() require('gitsigns').reset_hunk() end";
+      action.__raw = "function() if vim.fn.mode():match '[vV\\22]' then require('gitsigns').reset_hunk({ vim.fn.line '.', vim.fn.line 'v' }) else require('gitsigns').reset_hunk() end end";
       options.desc = "Reset hunk";
     }
     {

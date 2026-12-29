@@ -1,8 +1,8 @@
 {pkgs, ...}: {
   # Conform only shells out; each formatter binary has to be on PATH.
+  # gofmt comes from nixvim's gopls module, which pulls in go.
   extraPackages = with pkgs; [
     alejandra
-    go
     prettierd
     ruff
     rustfmt
