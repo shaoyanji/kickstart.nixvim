@@ -9,6 +9,14 @@
             __unkeyed-1 = "<leader>s";
             group = "[S]earch";
           }
+          {
+            __unkeyed-1 = "<leader>a";
+            group = "[A]I";
+          }
+          {
+            __unkeyed-1 = "<leader>b";
+            group = "[B]uffer";
+          }
         ];
       };
     };

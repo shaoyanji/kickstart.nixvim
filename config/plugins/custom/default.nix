@@ -4,7 +4,11 @@
 {pkgs, ...}: {
   imports = [./ai.nix];
 
-  extraPackages = [pkgs.markdownlint-cli];
+  extraPackages = with pkgs; [
+    deadnix
+    markdownlint-cli
+    statix
+  ];
 
   plugins = {
     # Mask values in dotenv files.
@@ -21,6 +25,16 @@
           }
         ];
       };
+    };
+
+    # Lint on save, on open and when leaving insert mode.
+    lint = {
+      enable = true;
+      lintersByFt = {
+        markdown = ["markdownlint"];
+        nix = ["statix" "deadnix"];
+      };
+      autoCmd.event = ["BufWritePost" "BufReadPost" "InsertLeave"];
     };
 
     typst-vim.enable = true;
