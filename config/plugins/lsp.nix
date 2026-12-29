@@ -14,6 +14,21 @@
         settings.nixd.formatting.command = "${pkgs.alejandra}/bin/alejandra";
       };
       lua_ls.enable = true;
+      basedpyright.enable = true;
+      bashls.enable = true;
+      clangd.enable = true;
+      gopls.enable = true;
+      jsonls.enable = true;
+      marksman.enable = true;
+      rust_analyzer = {
+        enable = true;
+        # The toolchain comes from each project's own shell, not from this editor.
+        installCargo = false;
+        installRustc = false;
+      };
+      tinymist.enable = true;
+      ts_ls.enable = true;
+      yamlls.enable = true;
     };
 
     keymaps.diagnostic."<leader>q" = {

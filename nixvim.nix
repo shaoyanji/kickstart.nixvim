@@ -9,6 +9,7 @@
     ./config/plugins/telescope.nix
     ./config/plugins/conform.nix
     ./config/plugins/ui.nix
+    ./config/plugins/navigation.nix
     ./config/plugins/custom
   ];
 

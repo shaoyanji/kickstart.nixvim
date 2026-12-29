@@ -1,5 +1,10 @@
 {
-  plugins.luasnip.enable = true;
+  plugins.luasnip = {
+    enable = true;
+    # Lazy-load the VS Code style snippets that friendly-snippets ships.
+    fromVscode = [{}];
+  };
+  plugins.friendly-snippets.enable = true;
 
   plugins.blink-cmp = {
     enable = true;
@@ -16,6 +21,7 @@
         "lsp"
         "path"
         "snippets"
+        "buffer"
       ];
     };
   };
