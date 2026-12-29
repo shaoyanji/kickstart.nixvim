@@ -1,7 +1,7 @@
 # kickstart.nixvim — minimal
 
 A small Neovim configuration built on [nixvim](https://github.com/nix-community/nixvim):
-one core module, six main plugin modules, and a custom extension, with no
+one core module, seven main plugin modules, and a custom extension, with no
 plugin manager, Mason, or `lazy.nvim`.
 Plugins and grammars are packaged by Nix. This repo ignores `flake.lock`, so
 different checkouts or fresh runs can resolve different input revisions. To
@@ -41,13 +41,14 @@ nix run github:shaoyanji/kickstart.nixvim
 | Path | Contents |
 | :--- | :--- |
 | `nixvim.nix` | the import list, options, keymaps, yank highlight, diagnostics |
-| `config/plugins/lsp.nix` | `nixd` (alejandra formatting) and `lua_ls`, plus lazydev |
-| `config/plugins/cmp.nix` | blink.cmp on the Lua matcher, sources `lsp` `path` `snippets` |
-| `config/plugins/treesitter.nix` | sixteen nixpkgs grammars, native indent |
+| `config/plugins/lsp.nix` | `nixd` (alejandra formatting), `lua_ls`, basedpyright, ts_ls, gopls, rust_analyzer, clangd, bashls, yamlls, jsonls, marksman, tinymist, plus lazydev |
+| `config/plugins/cmp.nix` | blink.cmp on the Lua matcher, sources `lsp` `path` `snippets` `buffer`, friendly-snippets via LuaSnip |
+| `config/plugins/treesitter.nix` | 28 nixpkgs grammars, native indent |
 | `config/plugins/telescope.nix` | picker with `fzf-native` and `ui-select` |
-| `config/plugins/conform.nix` | format on save (except C and C++), stylua for Lua, LSP fallback |
-| `config/plugins/ui.nix` | which-key, mini.statusline/pairs/surround, gitsigns |
-| `config/plugins/custom/` | Cloak, Typst, Markdown linting, Minuet ghost text, and the Sidekick CLI integration |
+| `config/plugins/conform.nix` | format on save (except C and C++), per-language formatters (alejandra, prettierd, ruff, shfmt, rustfmt, gofmt, typstyle, stylua), LSP fallback |
+| `config/plugins/ui.nix` | which-key, mini.statusline/pairs/surround (surround on `gs`), gitsigns |
+| `config/plugins/navigation.nix` | flash, oil, trouble |
+| `config/plugins/custom/` | Cloak, Typst, nvim-lint (markdownlint, statix, deadnix), Minuet ghost text, and the Sidekick CLI integration |
 
 This config uses Neovim's default LSP mappings, including `K`, `grn`, `gra`,
 `grr`, `gri`, and `gO`. The table below lists this config's own mappings:
@@ -60,6 +61,12 @@ This config uses Neovim's default LSP mappings, including `K`, `grn`, `gra`,
 | `<leader>q` | diagnostics to the window's location list |
 | `<leader>bd` | delete buffer |
 | `]c` / `[c` | next / previous git hunk |
+| `<leader>hs` / `hr` / `hS` / `hR` / `hp` / `hb` / `hd` / `hD` | stage, reset hunk; stage, reset buffer; preview, blame, diff, diff against `~` |
+| `<leader>tb` | toggle current-line blame |
+| `s` / `S` / `r` / `R` / `<C-s>` (command mode) | flash jump, treesitter, remote, treesitter search, toggle |
+| `gsa` / `gsd` / `gsr` / `gsf` / `gsF` / `gsh` / `gsn` | mini.surround add, delete, replace, find, find left, highlight, update lines |
+| `-` | open the parent directory in oil |
+| `<leader>xx` / `xX` / `xs` / `xl` / `xL` / `xQ` | Trouble: diagnostics, buffer diagnostics, symbols, LSP, loclist, quickfix |
 | `<C-hjkl>` | window focus |
 | `<Esc>` | clear search highlight |
 | `<Esc><Esc>` | exit terminal mode |
